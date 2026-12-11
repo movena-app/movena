@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MediaCard } from '@/modules/catalog/components/MediaCard';
 import type { MediaItem } from '@/modules/catalog/model/media';
 import { useDownloadStore } from '@/modules/downloads/store/useDownloadStore';
@@ -99,5 +100,127 @@ describe('MediaCard quality badge', () => {
     renderCard(channelItem);
     expect(screen.getAllByText('FHD').length).toBeGreaterThan(0);
     expect(screen.queryAllByText('4K')).toHaveLength(0);
+  });
+});
+
+describe('MediaCard TMDB posters', () => {
+  const searchResponse = (results: unknown[]) =>
+    new Response(
+      JSON.stringify({ page: 1, total_pages: 1, total_results: results.length, results }),
+      {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      },
+    );
+  const inception = {
+    id: 27205,
+    media_type: 'movie',
+    title: 'Inception',
+    release_date: '2010-07-15',
+    poster_path: '/inception.jpg',
+  };
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  function renderWithQueries(item: MediaItem) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <MediaCard item={item} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  beforeEach(() => {
+    fetchMock = vi.fn().mockResolvedValue(searchResponse([inception]));
+    vi.stubGlobal('fetch', fetchMock);
+    useSettingsStore.setState({ tmdbEnabled: true, tmdbApiKey: 'key', tmdbImageSize: 'w342' });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  const TMDB_POSTER = 'https://image.tmdb.org/t/p/w342/inception.jpg';
+  const PROVIDER_POSTER = 'https://provider.test/inception.jpg';
+  const poster = () => screen.getByRole('img', { name: 'Inception' });
+
+  it('prefers the TMDB poster over the provider artwork', async () => {
+    renderWithQueries({ ...movieItem, title: 'EN - Inception (2010)', posterUrl: PROVIDER_POSTER });
+
+    // The provider's artwork stands in while TMDB answers.
+    expect(poster().getAttribute('src')).toBe(PROVIDER_POSTER);
+    expect(poster().getAttribute('data-poster-source')).toBe('provider');
+    await vi.waitFor(() => expect(poster().getAttribute('src')).toBe(TMDB_POSTER));
+    expect(poster().getAttribute('data-poster-source')).toBe('tmdb');
+
+    const url = new URL(fetchMock.mock.calls[0]![0].toString());
+    expect(url.pathname).toBe('/3/search/movie');
+    expect(url.searchParams.get('query')).toBe('Inception');
+    expect(url.searchParams.get('year')).toBe('2010');
+  });
+
+  it('shows the TMDB poster when the provider has no artwork', async () => {
+    renderWithQueries(movieItem);
+    expect(screen.queryByRole('img', { name: 'Inception' })).toBeNull();
+    await vi.waitFor(() => expect(poster().getAttribute('src')).toBe(TMDB_POSTER));
+  });
+
+  it('falls back to the provider artwork when TMDB has no poster or its image fails', async () => {
+    fetchMock.mockResolvedValue(searchResponse([]));
+    const { unmount } = renderWithQueries({ ...movieItem, posterUrl: PROVIDER_POSTER });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(poster().getAttribute('src')).toBe(PROVIDER_POSTER);
+    unmount();
+
+    fetchMock.mockResolvedValue(searchResponse([inception]));
+    renderWithQueries({ ...movieItem, posterUrl: PROVIDER_POSTER });
+    await vi.waitFor(() => expect(poster().getAttribute('src')).toBe(TMDB_POSTER));
+    fireEvent.error(poster());
+    expect(poster().getAttribute('src')).toBe(PROVIDER_POSTER);
+  });
+
+  it('keeps the placeholder when neither TMDB nor the provider has a working poster', async () => {
+    renderWithQueries(movieItem);
+    fireEvent.error(await screen.findByRole('img', { name: 'Inception' }));
+    expect(screen.queryByRole('img', { name: 'Inception' })).toBeNull();
+
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    renderWithQueries({ ...movieItem, id: 'movie-2', title: 'Offline Movie' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole('img', { name: 'Offline Movie' })).toBeNull();
+  });
+
+  it('looks up the series of an episode row by its series title', async () => {
+    fetchMock.mockResolvedValue(
+      searchResponse([
+        { id: 1396, name: 'Breaking Bad', first_air_date: '2008-01-20', poster_path: '/bb.jpg' },
+      ]),
+    );
+    renderWithQueries({
+      id: 'episode-1',
+      title: 'Breaking Bad - S01E01 - Pilot',
+      seriesTitle: 'DE - Breaking Bad',
+      posterUrl: '',
+      type: 'series',
+    });
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const url = new URL(fetchMock.mock.calls[0]![0].toString());
+    expect(url.pathname).toBe('/3/search/tv');
+    expect(url.searchParams.get('query')).toBe('Breaking Bad');
+    expect(url.searchParams.has('first_air_date_year')).toBe(false);
+  });
+
+  it('shows only the provider artwork when TMDB is off or the item is live', async () => {
+    renderWithQueries({ id: 'live-1', title: 'News', posterUrl: '', type: 'live' });
+    useSettingsStore.setState({ tmdbEnabled: false });
+    renderWithQueries({ ...movieItem, id: 'movie-2', posterUrl: PROVIDER_POSTER });
+    useSettingsStore.setState({ tmdbEnabled: true, tmdbApiKey: '   ' });
+    renderWithQueries({ ...movieItem, id: 'movie-3' });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(poster().getAttribute('src')).toBe(PROVIDER_POSTER);
   });
 });

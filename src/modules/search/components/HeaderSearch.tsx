@@ -25,6 +25,8 @@ import {
 } from '@/modules/catalog/public/data/useCatalog';
 import { useWithoutHiddenCategories } from '@/modules/catalog/public/data/useCategories';
 import { getDisplayTitle, parseMediaDisplayTitle } from '@/modules/catalog/public/lib/titleParser';
+import { PosterImage } from '@/modules/catalog/public/components/PosterImage';
+import { tmdbMediaTypeOf } from '@/modules/catalog/public/lib/tmdbMediaType';
 import { debugLog } from '@/modules/diagnostics/public/store/useDebugStore';
 import { useI18n } from '@/shared/i18n/i18n';
 import { useLibraryStore } from '@/modules/library/public/store/useLibraryStore';
@@ -499,16 +501,15 @@ export function HeaderSearch({
                                 <Film size={18} />
                               )}
                             </span>
-                            {item.posterUrl && (
-                              <img
-                                src={item.posterUrl}
-                                alt=""
-                                className={styles.suggestionPoster}
-                                onError={(event) => {
-                                  event.currentTarget.style.display = 'none';
-                                }}
-                              />
-                            )}
+                            <PosterImage
+                              mediaType={tmdbMediaTypeOf(item.type)}
+                              title={displayTitle}
+                              year={displayYear ? Number(displayYear) || null : null}
+                              providerUrl={item.posterUrl || undefined}
+                              alt=""
+                              className={styles.suggestionPoster}
+                              placeholder={null}
+                            />
                           </span>
                           <span className={styles.suggestionDetails}>
                             <span className={styles.suggestionTitle}>{displayTitle}</span>

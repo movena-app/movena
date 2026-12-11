@@ -27,6 +27,7 @@ export interface TmdbTitleMatch {
   voteCount: number;
   /** In Movena's genre vocabulary; see tmdbGenreNames. */
   genres: string[];
+  posterUrl: string | null;
 }
 
 const MATCH_STALE_TIME = 1000 * 60 * 60 * 24;
@@ -78,7 +79,12 @@ export function fetchTmdbDetails(
 
 function toMatch(
   mediaType: 'movie' | 'tv',
-  source: { id: number; voteAverage: number | null; voteCount: number },
+  source: {
+    id: number;
+    voteAverage: number | null;
+    voteCount: number;
+    posterUrl?: string | null | undefined;
+  },
   genreIds: readonly number[],
 ): TmdbTitleMatch {
   return {
@@ -86,6 +92,7 @@ function toMatch(
     voteAverage: source.voteAverage,
     voteCount: source.voteCount,
     genres: tmdbGenreNames(mediaType, genreIds),
+    posterUrl: source.posterUrl ?? null,
   };
 }
 

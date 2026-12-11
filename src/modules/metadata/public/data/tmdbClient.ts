@@ -4,3 +4,4 @@ export { getTmdbTv } from '../../data/tmdbClient';
 export { getTmdbTvExternalIds } from '../../data/tmdbClient';
 export { searchTmdb } from '../../data/tmdbClient';
 export type { TmdbRequestOptions } from '../../data/tmdbClient';
+export { verifyTmdbApiKey } from '../../data/tmdbClient';

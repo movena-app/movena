@@ -53,7 +53,13 @@ describe('fetchTmdbTitleMatch', () => {
       options,
     );
 
-    expect(match).toEqual({ id: 550, voteAverage: 8.4, voteCount: 30_000, genres: ['Drama'] });
+    expect(match).toEqual({
+      id: 550,
+      voteAverage: 8.4,
+      voteCount: 30_000,
+      genres: ['Drama'],
+      posterUrl: null,
+    });
     expect(tmdb.getTmdbMovie).toHaveBeenCalledWith('key', 550, undefined, options);
     expect(tmdb.searchTmdbTitles).not.toHaveBeenCalled();
   });
@@ -86,7 +92,13 @@ describe('fetchTmdbTitleMatch', () => {
 
   it('retries without the year when the provider dates the title differently', async () => {
     tmdb.searchTmdbTitles.mockResolvedValueOnce({ results: [] }).mockResolvedValueOnce({
-      results: [{ ...result(3, 'City of Blood', 2023, 4.8, 212), genreIds: [27, 53, 37] }],
+      results: [
+        {
+          ...result(3, 'City of Blood', 2023, 4.8, 212),
+          genreIds: [27, 53, 37],
+          posterUrl: 'https://image.tmdb.org/t/p/w500/city.jpg',
+        },
+      ],
     });
 
     const match = await fetchTmdbTitleMatch(
@@ -101,6 +113,7 @@ describe('fetchTmdbTitleMatch', () => {
       voteAverage: 4.8,
       voteCount: 212,
       genres: ['Horror', 'Thriller'],
+      posterUrl: 'https://image.tmdb.org/t/p/w500/city.jpg',
     });
     expect(tmdb.searchTmdbTitles.mock.calls.map((call) => call[3])).toEqual([2024, null]);
   });

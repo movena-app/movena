@@ -388,7 +388,7 @@ export function migrateSettingsState(persistedState: unknown): SettingsState {
     maxStreamFailovers: clampImageValue(state.maxStreamFailovers, 0, 5, 2),
     liveStreamFormat: state.liveStreamFormat === 'm3u8' ? 'm3u8' : 'ts',
     language: isUiLanguage(state.language) ? state.language : 'en',
-    tmdbApiKey: typeof state.tmdbApiKey === 'string' ? state.tmdbApiKey.slice(0, 256) : '',
+    tmdbApiKey: typeof state.tmdbApiKey === 'string' ? state.tmdbApiKey.slice(0, 1024) : '',
     tmdbEnabled: typeof state.tmdbEnabled === 'boolean' ? state.tmdbEnabled : false,
     tmdbLanguage:
       state.tmdbLanguage === 'auto' || isUiLocale(state.tmdbLanguage) ? state.tmdbLanguage : 'auto',

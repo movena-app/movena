@@ -110,6 +110,46 @@ describe('header search suggestions', () => {
     expect(onItemClick).toHaveBeenCalledWith(movie);
   });
 
+  it('shows the TMDB poster in suggestions when TMDB is set up', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          results: [
+            { id: 1, title: 'The Stranger', release_date: '2022-10-05', poster_path: '/s.jpg' },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    useSettingsStore.setState({ tmdbEnabled: true, tmdbApiKey: 'key', tmdbImageSize: 'w342' });
+    vi.mocked(useVodStreams).mockReturnValue({
+      data: [{ ...movie, posterUrl: 'https://provider.test/stranger.jpg' }],
+    } as unknown as ReturnType<typeof useVodStreams>);
+
+    try {
+      render(
+        <MemoryRouter>
+          <HeaderSearch onItemClick={vi.fn()} />
+        </MemoryRouter>,
+      );
+      await user.type(screen.getByRole('combobox'), 'stranger');
+      const suggestion = await screen.findByRole('row', { name: /The Stranger Movie/i });
+
+      await vi.waitFor(() =>
+        expect(suggestion.querySelector('img')?.getAttribute('src')).toBe(
+          'https://image.tmdb.org/t/p/w342/s.jpg',
+        ),
+      );
+      const url = new URL(fetchMock.mock.calls[0]![0].toString());
+      expect(url.searchParams.get('query')).toBe('The Stranger');
+      expect(url.searchParams.get('year')).toBe('2022');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps settled suggestions visible but inactive while a new query is pending', async () => {
     const user = userEvent.setup();
 

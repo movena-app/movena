@@ -900,12 +900,21 @@ export const NL_MESSAGES: Record<string, string> = {
   'Optional TMDB lookup for richer movie and series details. Your API key stays local and is never included in settings exports.':
     'Optionele TMDB-zoekopdracht voor rijkere film- en seriedetails. Uw API-sleutel blijft lokaal en wordt nooit opgenomen in de export van instellingen.',
   'Enable TMDB Enrichment': 'Schakel TMDB-verrijking in',
-  'Allow Movena to look up localized posters, backdrops, and descriptions when opening a title.':
-    'Laat Movena gelokaliseerde posters, achtergronden en beschrijvingen opzoeken bij het openen van een titel.',
+  "Use localized posters, backdrops, and descriptions from TMDB. TMDB posters replace the provider's artwork wherever TMDB has one.":
+    'Gebruik gelokaliseerde posters, achtergronden en beschrijvingen van TMDB. TMDB-posters vervangen de afbeeldingen van de aanbieder overal waar TMDB er een heeft.',
   'Enable TMDB enrichment': 'Schakel TMDB-verrijking in',
   'TMDB API Key': 'TMDB API-sleutel',
-  'Stored locally and sent only to api.themoviedb.org. Create a free key at themoviedb.org.':
-    'Lokaal opgeslagen en alleen verzonden naar api.themoviedb.org. Maak een gratis sleutel op themoviedb.org.',
+  "Stored in your system's credential store and sent only to api.themoviedb.org. Create a free key at themoviedb.org; the API Key and the API Read Access Token both work.":
+    'Opgeslagen in de referentieopslag van je systeem en alleen verzonden naar api.themoviedb.org. Maak een gratis sleutel op themoviedb.org; zowel de API-sleutel als het API-leestoegangstoken werkt.',
+  'Test Key': 'Sleutel testen',
+  'TMDB Key Works': 'TMDB-sleutel werkt',
+  'TMDB accepted the key.': 'TMDB heeft de sleutel geaccepteerd.',
+  'TMDB Key Rejected': 'TMDB-sleutel geweigerd',
+  'TMDB did not accept this key. Paste the API Key or the API Read Access Token from your TMDB account settings.':
+    'TMDB heeft deze sleutel niet geaccepteerd. Plak de API-sleutel of het API-leestoegangstoken uit je TMDB-accountinstellingen.',
+  'TMDB Not Reachable': 'TMDB niet bereikbaar',
+  'The TMDB check failed without an error message.':
+    'De TMDB-controle is mislukt zonder foutmelding.',
   'Metadata Language': 'Metadata Taal',
   "Language requested from TMDB. Auto follows Movena's interface language.":
     'Taal aangevraagd bij TMDB. Auto volgt de interfacetaal van Movena.',

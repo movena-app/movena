@@ -8,6 +8,16 @@ for tagged releases.
 
 ## [Unreleased]
 
+### Added
+
+- added a Test Key button to the TMDB settings
+
+### Fixed
+
+- fixed movie and series covers ignoring TMDB: with TMDB set up, cards, search suggestions and downloads show the TMDB poster and fall back to the provider artwork only when TMDB has none ([#64](https://github.com/movena-app/movena/issues/64))
+- fixed the TMDB key getting lost on restart when settings were closed with the key field still focused
+- fixed the TMDB API Read Access Token being rejected; it now works like the API key
+
 ## [0.1.32] - 2026-11-02
 
 ### Fixed

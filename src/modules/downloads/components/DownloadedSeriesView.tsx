@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { HardDriveDownload, Play, Trash2 } from 'lucide-react';
 import { DetailsDialogShell } from '@/modules/catalog/public/components/DetailsDialogShell';
+import { PosterImage } from '@/modules/catalog/public/components/PosterImage';
+import { parseMediaDisplayTitle } from '@/modules/catalog/public/lib/titleParser';
 import { usePlayerStore } from '@/modules/playback/public/store/usePlayerStore';
 import { useLibraryStore } from '@/modules/library/public/store/useLibraryStore';
 import { deleteDownloadedItem } from '../services/mediaDownload';
@@ -61,13 +63,18 @@ export function DownloadedSeriesView({ group, onClose }: DownloadedSeriesViewPro
       modalClassName={styles.modal}
     >
       <div className={styles.header}>
-        {group.seriesPosterUrl ? (
-          <img src={group.seriesPosterUrl} alt="" className={styles.poster} />
-        ) : (
-          <div className={styles.posterPlaceholder} aria-hidden="true">
-            <HardDriveDownload size={32} />
-          </div>
-        )}
+        <PosterImage
+          mediaType="tv"
+          title={parseMediaDisplayTitle(group.seriesTitle).cleanTitle}
+          providerUrl={group.seriesPosterUrl || undefined}
+          alt=""
+          className={styles.poster}
+          placeholder={
+            <div className={styles.posterPlaceholder} aria-hidden="true">
+              <HardDriveDownload size={32} />
+            </div>
+          }
+        />
         <div className={styles.headerCopy}>
           <h1 className={styles.title}>{group.seriesTitle}</h1>
           <p className={styles.subtitle}>

@@ -1,19 +1,44 @@
+import { useState } from 'react';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { UI_LANGUAGE_DEFINITIONS } from '@/shared/i18n/config';
 import { Select } from '@/shared/ui/Select';
 import {
+  SettingsButton,
   SettingsGroup,
   SettingsInput,
   SettingsPageContent,
   SettingsRow,
   SettingsToggle,
 } from './SettingsControls';
-import { storeTmdbApiKey } from '@/modules/metadata/public/services/tmdbCredentialVault';
+import { verifyTmdbApiKey } from '@/modules/metadata/public/data/tmdbClient';
 import { notify } from '@/shared/notifications/useNotificationStore';
 import { getErrorMessage } from '@/shared/lib/error';
 
 export function LibraryMetadataSettingsSection() {
   const settings = useSettingsStore();
+  const [checkingKey, setCheckingKey] = useState(false);
+  const tmdbKey = settings.tmdbApiKey.trim();
+
+  const handleTestKey = async () => {
+    setCheckingKey(true);
+    try {
+      if (await verifyTmdbApiKey(tmdbKey)) {
+        notify.success('TMDB Key Works', 'TMDB accepted the key.');
+      } else {
+        notify.error(
+          'TMDB Key Rejected',
+          'TMDB did not accept this key. Paste the API Key or the API Read Access Token from your TMDB account settings.',
+        );
+      }
+    } catch (error) {
+      notify.error(
+        'TMDB Not Reachable',
+        getErrorMessage(error, 'The TMDB check failed without an error message.'),
+      );
+    } finally {
+      setCheckingKey(false);
+    }
+  };
 
   return (
     <SettingsPageContent>
@@ -87,7 +112,7 @@ export function LibraryMetadataSettingsSection() {
       >
         <SettingsRow
           title="Enable TMDB Enrichment"
-          description="Allow Movena to look up localized posters, backdrops, and descriptions when opening a title."
+          description="Use localized posters, backdrops, and descriptions from TMDB. TMDB posters replace the provider's artwork wherever TMDB has one."
         >
           <SettingsToggle
             label="Enable TMDB enrichment"
@@ -97,7 +122,7 @@ export function LibraryMetadataSettingsSection() {
         </SettingsRow>
         <SettingsRow
           title="TMDB API Key"
-          description="Stored locally and sent only to api.themoviedb.org. Create a free key at themoviedb.org."
+          description="Stored in your system's credential store and sent only to api.themoviedb.org. Create a free key at themoviedb.org; the API Key and the API Read Access Token both work."
           wideControl
         >
           <SettingsInput
@@ -107,16 +132,14 @@ export function LibraryMetadataSettingsSection() {
             disabled={!settings.tmdbEnabled}
             value={settings.tmdbApiKey}
             onChange={(event) => settings.updateSetting('tmdbApiKey', event.target.value)}
-            onBlur={() => {
-              void storeTmdbApiKey(settings.tmdbApiKey).catch((error: unknown) => {
-                notify.error(
-                  'TMDB Key Not Saved',
-                  getErrorMessage(error, 'Credential storage failed without an error message.'),
-                );
-              });
-            }}
             style={{ width: '220px' }}
           />
+          <SettingsButton
+            onClick={() => void handleTestKey()}
+            disabled={!settings.tmdbEnabled || !tmdbKey || checkingKey}
+          >
+            {checkingKey ? 'Testing…' : 'Test Key'}
+          </SettingsButton>
         </SettingsRow>
         <SettingsRow
           title="Metadata Language"

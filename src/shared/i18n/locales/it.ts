@@ -898,12 +898,21 @@ export const IT_MESSAGES: Record<string, string> = {
   'Optional TMDB lookup for richer movie and series details. Your API key stays local and is never included in settings exports.':
     'Ricerca TMDB opzionale per dettagli più ricchi su film e serie. La tua chiave API rimane locale e non viene mai inclusa nelle esportazioni delle impostazioni.',
   'Enable TMDB Enrichment': "Abilita l'arricchimento TMDB",
-  'Allow Movena to look up localized posters, backdrops, and descriptions when opening a title.':
-    'Consenti a Movena di cercare poster, sfondi e descrizioni localizzati quando si apre un titolo.',
+  "Use localized posters, backdrops, and descriptions from TMDB. TMDB posters replace the provider's artwork wherever TMDB has one.":
+    'Usa poster, sfondi e descrizioni localizzati da TMDB. I poster di TMDB sostituiscono le copertine del fornitore ovunque TMDB ne abbia uno.',
   'Enable TMDB enrichment': "Abilita l'arricchimento TMDB",
   'TMDB API Key': 'Chiave API TMDB',
-  'Stored locally and sent only to api.themoviedb.org. Create a free key at themoviedb.org.':
-    'Archiviato localmente e inviato solo a api.themoviedb.org. Crea una chiave gratuita su themoviedb.org.',
+  "Stored in your system's credential store and sent only to api.themoviedb.org. Create a free key at themoviedb.org; the API Key and the API Read Access Token both work.":
+    "Archiviato nell'archivio credenziali del sistema e inviato solo a api.themoviedb.org. Crea una chiave gratuita su themoviedb.org; funzionano sia la chiave API sia il token di accesso in lettura dell'API.",
+  'Test Key': 'Verifica chiave',
+  'TMDB Key Works': 'La chiave TMDB funziona',
+  'TMDB accepted the key.': 'TMDB ha accettato la chiave.',
+  'TMDB Key Rejected': 'Chiave TMDB rifiutata',
+  'TMDB did not accept this key. Paste the API Key or the API Read Access Token from your TMDB account settings.':
+    "TMDB non ha accettato questa chiave. Incolla la chiave API o il token di accesso in lettura dell'API dalle impostazioni del tuo account TMDB.",
+  'TMDB Not Reachable': 'TMDB non raggiungibile',
+  'The TMDB check failed without an error message.':
+    'La verifica TMDB non è riuscita senza un messaggio di errore.',
   'Metadata Language': 'Linguaggio dei metadati',
   "Language requested from TMDB. Auto follows Movena's interface language.":
     "Lingua richiesta da TMDB. Auto segue la lingua dell'interfaccia di Movena.",

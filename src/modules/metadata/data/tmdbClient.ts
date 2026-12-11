@@ -20,6 +20,51 @@ export interface TmdbRequestOptions {
   imageSize?: TmdbImageSize | undefined;
 }
 
+/** A TMDB answer other than 2xx. The message never carries the key. */
+export class TmdbRequestError extends Error {
+  readonly status: number;
+
+  constructor(status: number, statusText: string) {
+    super(`TMDB request failed (HTTP ${status}${statusText ? ` ${statusText}` : ''})`);
+    this.name = 'TmdbRequestError';
+    this.status = status;
+  }
+}
+
+/**
+ * TMDB hands out two credentials on the same settings page: the v3 "API Key"
+ * (32 hex characters, sent as `api_key`) and the v4 "API Read Access Token"
+ * (a JWT, sent as a bearer token). Both answer v3 endpoints; sent the wrong
+ * way, every request comes back 401.
+ */
+export function isTmdbReadAccessToken(key: string): boolean {
+  return /^[\w-]+\.[\w-]+\.[\w-]+$/.test(key.trim());
+}
+
+/**
+ * Catalogue grids ask for many posters at once; TMDB throttles bursts per IP,
+ * so every request waits for one of these slots.
+ */
+const MAX_CONCURRENT_REQUESTS = 6;
+let activeRequests = 0;
+const waitingRequests: Array<() => void> = [];
+
+async function withRequestSlot<T>(run: () => Promise<T>): Promise<T> {
+  if (activeRequests >= MAX_CONCURRENT_REQUESTS) {
+    await new Promise<void>((resolve) => waitingRequests.push(resolve));
+  } else {
+    activeRequests += 1;
+  }
+  try {
+    return await run();
+  } finally {
+    const next = waitingRequests.shift();
+    // The slot passes straight to the next waiter, so the count stays put.
+    if (next) next();
+    else activeRequests -= 1;
+  }
+}
+
 async function tmdbRequest(
   path: string,
   apiKey: string,
@@ -29,19 +74,32 @@ async function tmdbRequest(
   const key = apiKey.trim();
   if (!key) return null;
   const url = new URL(`${TMDB_API}${path}`);
-  url.searchParams.set('api_key', key);
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (isTmdbReadAccessToken(key)) headers.Authorization = `Bearer ${key}`;
+  else url.searchParams.set('api_key', key);
   if (options.language) url.searchParams.set('language', options.language);
   if (options.includeAdult !== undefined)
     url.searchParams.set('include_adult', String(options.includeAdult));
-  const response = await fetch(url, {
-    ...(signal ? { signal } : {}),
-    headers: { Accept: 'application/json' },
+  return withRequestSlot(async () => {
+    const response = await fetch(url, { ...(signal ? { signal } : {}), headers });
+    if (!response.ok) throw new TmdbRequestError(response.status, response.statusText);
+    return response.json();
   });
-  if (!response.ok)
-    throw new Error(
-      `TMDB request failed (HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ''})`,
-    );
-  return response.json();
+}
+
+/**
+ * Asks TMDB whether the key is accepted. `false` means TMDB rejected it;
+ * anything else that goes wrong (offline, TMDB down) throws.
+ */
+export async function verifyTmdbApiKey(apiKey: string, signal?: AbortSignal): Promise<boolean> {
+  if (!apiKey.trim()) return false;
+  try {
+    await tmdbRequest('/authentication', apiKey, signal);
+    return true;
+  } catch (error) {
+    if (error instanceof TmdbRequestError && error.status === 401) return false;
+    throw error;
+  }
 }
 
 export async function searchTmdb(

@@ -103,6 +103,15 @@ export const queryKeys = {
     language: string,
     includeAdult: boolean,
   ) => ['tmdb_title_match', mediaType, titleKey, year, tmdbId, language, includeAdult] as const,
+  /** The TMDB poster shown for a title on cards and in search. */
+  tmdbPoster: (
+    mediaType: 'movie' | 'tv',
+    titleKey: string,
+    year: number | null,
+    language: string,
+    includeAdult: boolean,
+    imageSize: string,
+  ) => ['tmdb_poster', mediaType, titleKey, year, language, includeAdult, imageSize] as const,
   tmdbTitleDetails: (
     mediaType: 'movie' | 'tv',
     titleKey: string,

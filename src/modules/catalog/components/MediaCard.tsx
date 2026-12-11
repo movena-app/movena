@@ -22,6 +22,8 @@ import {
   useStreamVerificationStore,
 } from '@/modules/sources/public/store/useStreamVerificationStore';
 import { useLogoAspect } from '../hooks/useLogoAspect';
+import { PosterImage } from './PosterImage';
+import { tmdbMediaTypeOf } from '../lib/tmdbMediaType';
 import {
   streamProviderBrand,
   type StreamProviderBrand,
@@ -104,6 +106,7 @@ function MediaCardComponent({
   }, [item.id, item.posterUrl]);
 
   const showPlaceholder = !item.posterUrl || imgError;
+  const tmdbMediaType = tmdbMediaTypeOf(item.type);
   const providerBrand = item.type === 'live' ? streamProviderBrand(item.streamUrl) : null;
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
@@ -147,6 +150,12 @@ function MediaCardComponent({
     : null;
   const displayTitle = parsedTitle?.cleanTitle ?? parsedMediaTitle?.cleanTitle ?? item.title;
   const displayYear = parsedMediaTitle?.releaseYear ?? null;
+  // An episode row names its series separately; the series is what TMDB knows.
+  const lookupSeriesTitle = tmdbMediaType === 'tv' && item.seriesTitle ? item.seriesTitle : null;
+  const tmdbLookupTitle = lookupSeriesTitle
+    ? parseMediaDisplayTitle(lookupSeriesTitle, undefined, customRules).cleanTitle
+    : displayTitle;
+  const tmdbLookupYear = !lookupSeriesTitle && displayYear ? Number(displayYear) || null : null;
   const verifiedResolutionBadge =
     badgeVisibility?.verified && verifiedMeta
       ? formatVerifiedResolution(verifiedMeta.width, verifiedMeta.height, verifiedMeta.fps)
@@ -192,6 +201,13 @@ function MediaCardComponent({
         : ''
     : '';
 
+  const placeholder = (
+    <div className={styles.placeholder}>
+      {renderPlaceholderIcon()}
+      {!isLive && <span className={styles.placeholderTitle}>{displayTitle}</span>}
+    </div>
+  );
+
   const handleCardKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!onClick || event.target !== event.currentTarget) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -223,20 +239,29 @@ function MediaCardComponent({
       <div
         className={`${styles.posterWrapper} ${isLive ? styles.posterWrapperLive : ''} ${isLiveTvGrid ? styles.posterWrapperLiveTvGrid : ''}`}
       >
-        {!showPlaceholder ? (
-          <img
-            src={item.posterUrl}
-            alt={displayTitle}
-            className={`${styles.poster} ${isLive ? styles.posterLive : ''} ${logoAspectClass}`}
-            loading="lazy"
-            decoding="async"
-            onError={() => setImgError(true)}
-          />
+        {isLive ? (
+          !showPlaceholder ? (
+            <img
+              src={item.posterUrl}
+              alt={displayTitle}
+              className={`${styles.poster} ${styles.posterLive} ${logoAspectClass}`}
+              loading="lazy"
+              decoding="async"
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            placeholder
+          )
         ) : (
-          <div className={styles.placeholder}>
-            {renderPlaceholderIcon()}
-            {!isLive && <span className={styles.placeholderTitle}>{displayTitle}</span>}
-          </div>
+          <PosterImage
+            mediaType={tmdbMediaType}
+            title={tmdbLookupTitle}
+            year={tmdbLookupYear}
+            providerUrl={item.posterUrl || undefined}
+            alt={displayTitle}
+            className={styles.poster}
+            placeholder={placeholder}
+          />
         )}
 
         {viewMode !== 'list' && isLive && item.channelNum !== undefined && (

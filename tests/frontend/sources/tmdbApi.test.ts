@@ -2,12 +2,113 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   getTmdbMovie,
   getTmdbTv,
+  isTmdbReadAccessToken,
   searchTmdb,
   searchTmdbTitles,
+  verifyTmdbApiKey,
 } from '@/modules/metadata/data/tmdbClient';
 import { normalizeTmdbId } from '@/modules/metadata/model/tmdb';
 
 afterEach(() => vi.unstubAllGlobals());
+
+const READ_ACCESS_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJ0ZXN0In0.c2lnbmF0dXJlLXBhcnQ';
+const ok = (body: unknown = { results: [] }) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+
+describe('TMDB credentials', () => {
+  it('tells the v4 read access token from the v3 API key', () => {
+    expect(isTmdbReadAccessToken(READ_ACCESS_TOKEN)).toBe(true);
+    expect(isTmdbReadAccessToken(`  ${READ_ACCESS_TOKEN}  `)).toBe(true);
+    expect(isTmdbReadAccessToken('0123456789abcdef0123456789abcdef')).toBe(false);
+    expect(isTmdbReadAccessToken('')).toBe(false);
+    expect(isTmdbReadAccessToken('a.b')).toBe(false);
+    expect(isTmdbReadAccessToken('a..c')).toBe(false);
+    expect(isTmdbReadAccessToken('a.b.c d')).toBe(false);
+  });
+
+  it('sends a read access token as a bearer header instead of api_key', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ok());
+    vi.stubGlobal('fetch', fetchMock);
+
+    await searchTmdb(` ${READ_ACCESS_TOKEN} `, 'Movie');
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(new URL(url.toString()).searchParams.has('api_key')).toBe(false);
+    expect(init.headers).toEqual({
+      Accept: 'application/json',
+      Authorization: `Bearer ${READ_ACCESS_TOKEN}`,
+    });
+  });
+
+  it('sends a v3 key as api_key without an authorization header', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ok());
+    vi.stubGlobal('fetch', fetchMock);
+
+    await searchTmdb('0123456789abcdef0123456789abcdef', 'Movie');
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(new URL(url.toString()).searchParams.get('api_key')).toBe(
+      '0123456789abcdef0123456789abcdef',
+    );
+    expect(init.headers).toEqual({ Accept: 'application/json' });
+  });
+
+  it('verifies a key against the authentication endpoint', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(ok({ success: true }))
+      .mockResolvedValueOnce(new Response('', { status: 401 }))
+      .mockResolvedValueOnce(new Response('', { status: 503 }))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(verifyTmdbApiKey('good-key')).resolves.toBe(true);
+    expect(new URL(fetchMock.mock.calls[0]![0].toString()).pathname).toBe('/3/authentication');
+    await expect(verifyTmdbApiKey('bad-key')).resolves.toBe(false);
+    await expect(verifyTmdbApiKey('key')).rejects.toThrow('TMDB request failed (HTTP 503)');
+    await expect(verifyTmdbApiKey('key')).rejects.toThrow('Failed to fetch');
+    await expect(verifyTmdbApiKey('   ')).resolves.toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps at most six requests in flight and starts the rest as slots free', async () => {
+    const pending: Array<() => void> = [];
+    const fetchMock = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          pending.push(() => resolve(ok()));
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const searches = Array.from({ length: 8 }, (_, index) => searchTmdb('key', `Movie ${index}`));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+
+    pending.shift()!();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(7));
+    pending.shift()!();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(8));
+    pending.splice(0).forEach((resolve) => resolve());
+    await Promise.all(searches);
+
+    // Every slot is free again: a new burst gets all six at once.
+    const next = Array.from({ length: 6 }, () => searchTmdb('key', 'Again'));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(14));
+    pending.splice(0).forEach((resolve) => resolve());
+    await Promise.all(next);
+  });
+
+  it('frees the slot when a request fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+    const failures = Array.from({ length: 10 }, () => searchTmdb('key', 'Movie'));
+    for (const failure of failures) await expect(failure).rejects.toThrow('offline');
+  });
+});
 
 describe('TMDB API boundary', () => {
   it('omits empty-key requests and normalizes a search response', async () => {
