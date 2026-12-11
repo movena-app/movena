@@ -43,7 +43,7 @@ keyring = { version = "4.1.5", features = ["v1"] }
 encoding_rs = "0.8"
 flate2 = "1"
 quick-xml = { version = "0.42", features = ["encoding"] }
-chrono = "0.4"
+jiff = "1.1"
 reqwest = { version = "0.13", default-features = false, features = ["brotli", "deflate", "gzip", "rustls", "stream"] }
 tokio = { version = "1", features = ["time", "macros"] }
 url = "2"

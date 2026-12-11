@@ -4,7 +4,10 @@ use std::io::{BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use chrono::{FixedOffset, Local, NaiveDate, TimeZone};
+use jiff::{
+    civil::DateTime,
+    tz::{AmbiguousOffset, Offset, TimeZone},
+};
 use quick_xml::events::Event;
 use quick_xml::{Reader, XmlVersion};
 use serde::{Deserialize, Serialize};
@@ -110,6 +113,16 @@ impl<R: Read> Read for BoundedReader<R> {
     }
 }
 
+/// A time skipped by a DST change has no instant; a repeated one takes the
+/// earlier.
+fn local_time_millis(zone: &TimeZone, datetime: DateTime) -> Option<i64> {
+    let local = zone.to_ambiguous_timestamp(datetime);
+    if matches!(local.offset(), AmbiguousOffset::Gap { .. }) {
+        return None;
+    }
+    local.earlier().ok().map(|value| value.as_millisecond())
+}
+
 fn parse_xmltv_time(value: &str) -> Option<i64> {
     let value = value.trim();
     let digit_count = value.bytes().take_while(u8::is_ascii_digit).count();
@@ -117,20 +130,17 @@ fn parse_xmltv_time(value: &str) -> Option<i64> {
         return None;
     }
     let date = &value[..digit_count];
-    let parse = |range: std::ops::Range<usize>| date.get(range)?.parse::<u32>().ok();
-    let year = date.get(0..4)?.parse::<i32>().ok()?;
+    let parse = |range: std::ops::Range<usize>| date.get(range)?.parse::<i8>().ok();
+    let year = date.get(0..4)?.parse::<i16>().ok()?;
     let month = parse(4..6)?;
     let day = parse(6..8)?;
     let hour = parse(8..10)?;
     let minute = parse(10..12)?;
     let second = if digit_count == 14 { parse(12..14)? } else { 0 };
-    let naive = NaiveDate::from_ymd_opt(year, month, day)?.and_hms_opt(hour, minute, second)?;
+    let datetime = DateTime::new(year, month, day, hour, minute, second, 0).ok()?;
     let offset = value[digit_count..].trim();
     if offset.is_empty() {
-        return Local
-            .from_local_datetime(&naive)
-            .earliest()
-            .map(|value| value.timestamp_millis());
+        return local_time_millis(&TimeZone::system(), datetime);
     }
     if offset.len() != 5 || !matches!(offset.as_bytes()[0], b'+' | b'-') {
         return None;
@@ -141,11 +151,11 @@ fn parse_xmltv_time(value: &str) -> Option<i64> {
         return None;
     }
     let sign = if offset.starts_with('-') { -1 } else { 1 };
-    let offset = FixedOffset::east_opt(sign * (hours * 3600 + minutes * 60))?;
-    offset
-        .from_local_datetime(&naive)
-        .single()
-        .map(|value| value.timestamp_millis())
+    Offset::from_seconds(sign * (hours * 3600 + minutes * 60))
+        .ok()?
+        .to_timestamp(datetime)
+        .ok()
+        .map(|value| value.as_millisecond())
 }
 
 fn attribute_value(
@@ -611,6 +621,21 @@ mod tests {
         assert!(parse_xmltv_time("20260230000000 +0000").is_none());
         assert!(parse_xmltv_time("20260808246000 +0000").is_none());
         assert!(parse_xmltv_time("20260808203000 +2460").is_none());
+        assert_eq!(
+            parse_xmltv_time("202608081830 -0000"),
+            Some(1_786_213_800_000)
+        );
+        assert!(parse_xmltv_time("20260808203000").is_some());
+    }
+
+    #[test]
+    fn resolves_local_times_across_dst_changes() {
+        let berlin = TimeZone::get("Europe/Berlin").unwrap();
+        let at = |text: &str| local_time_millis(&berlin, text.parse().unwrap());
+        assert_eq!(at("2026-08-08T20:30:00"), Some(1_786_213_800_000));
+        // 02:30 on 2026-03-29 is skipped; on 2026-10-25 it occurs twice.
+        assert_eq!(at("2026-03-29T02:30:00"), None);
+        assert_eq!(at("2026-10-25T02:30:00"), Some(1_792_888_200_000));
     }
 
     #[test]

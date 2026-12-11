@@ -17,6 +17,7 @@ for tagged releases.
 ### Changed
 
 - updated the frontend and Rust dependencies to their latest compatible versions, including framer-motion 15
+- replaced the unmaintained chrono library with jiff for reading programme guide (XMLTV) times
 
 ### Fixed
 
