@@ -8,6 +8,8 @@ for tagged releases.
 
 ## [Unreleased]
 
+## [0.1.33] - 2026-12-11
+
 ### Added
 
 - added a Test Key button to the TMDB settings
