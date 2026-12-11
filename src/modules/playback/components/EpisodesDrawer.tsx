@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { Select } from '@/shared/ui/Select';
 import { usePlayerStore } from '../store/usePlayerStore';
 import { getXtreamCredentials, useAuthStore } from '@/modules/sources/public/store/useAuthStore';
+import { findRememberedEpisode } from '@/modules/catalog/public/lib/historyRelink';
 import { useLibraryStore } from '@/modules/library/public/store/useLibraryStore';
 import type { XtreamEpisode } from '@/modules/sources/public/data/xtreamClient';
 import { useSeriesInfo } from '@/modules/catalog/public/data/useDetails';
@@ -90,7 +91,10 @@ export function EpisodesDrawer() {
     const historyItem = useLibraryStore
       .getState()
       .history.find((item) => item.id === activeStream.seriesId?.toString());
-    const isSavedEp = historyItem && historyItem.episodeId?.toString() === episode.id.toString();
+    const isSavedEp =
+      historyItem &&
+      findRememberedEpisode(historyItem, seriesData?.episodes)?.episode.id.toString() ===
+        episode.id.toString();
 
     playStream({
       id: activeStream.sourceId?.startsWith('xtream-')

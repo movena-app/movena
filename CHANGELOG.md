@@ -18,6 +18,8 @@ for tagged releases.
 - fixed the TMDB key getting lost on restart when settings were closed with the key field still focused
 - fixed the TMDB API Read Access Token being rejected; it now works like the API key
 - fixed volume keys lagging in the player, most noticeably on macOS: the volume changes on the key press, and repeated presses no longer queue up
+- fixed Continue Watching opening titles the provider had renumbered and failing with a 404: the entry is matched against the current catalogue by name and keeps its progress
+- fixed resuming a series after the provider renumbered its episodes starting the season's first episode instead of the one left off at
 
 ## [0.1.32] - 2026-11-02
 

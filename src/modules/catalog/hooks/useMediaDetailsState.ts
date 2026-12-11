@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { queryClient } from '@/shared/query/queryClient';
+import { useEnabledSources } from '@/modules/sources/public/hooks/useEnabledSources';
+import { findCurrentHistoryItem } from '../data/currentHistoryItem';
 import type { MediaItem, MediaOpenContext } from '../model/media';
 import {
   useAuthStore,
@@ -125,6 +128,40 @@ export function useMediaDetailState(options: UseMediaDetailStateOptions = {}) {
     [credentials, enableSourceOnOpen, playStream],
   );
 
+  const sources = useEnabledSources();
+
+  /**
+   * Opens a Continue Watching entry from the provider's current copy of its
+   * title. Providers renumber titles without renaming them; opening the
+   * remembered id then ends in a 404. When the title has moved, the entry
+   * follows it, keeping its progress.
+   */
+  const handleHistoryItemClick = useCallback(
+    async (item: MediaItem, context?: MediaOpenContext) => {
+      const current = await findCurrentHistoryItem(queryClient, sources, item);
+      if (!current || current.id === item.id) {
+        handleItemClick(item, context);
+        return;
+      }
+      useLibraryStore.getState().relinkHistoryItem(item.id, current);
+      handleItemClick(
+        {
+          ...item,
+          id: current.id,
+          sourceId: current.sourceId,
+          sourceItemId: current.sourceItemId,
+          posterUrl: current.posterUrl || item.posterUrl,
+          containerExtension: current.containerExtension ?? item.containerExtension,
+          ...(item.type === 'series'
+            ? { seriesId: current.id, seriesSourceItemId: current.sourceItemId }
+            : {}),
+        },
+        context,
+      );
+    },
+    [handleItemClick, sources],
+  );
+
   return {
     selectedMovie,
     selectedSeries,
@@ -134,5 +171,6 @@ export function useMediaDetailState(options: UseMediaDetailStateOptions = {}) {
     handleCloseSeries,
     handleCloseAll,
     handleItemClick,
+    handleHistoryItemClick,
   };
 }

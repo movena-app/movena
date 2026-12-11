@@ -50,6 +50,7 @@ import { useI18n } from '@/shared/i18n/i18n';
 import { useNavigate } from 'react-router-dom';
 import { SeriesUpcomingEpisodes } from '@/modules/guide/public/components/SeriesUpcomingEpisodes';
 import { episodeScheduleKey } from '@/modules/guide/public/lib/upcoming';
+import { findRememberedEpisode } from '../lib/historyRelink';
 import { useTmdbDetailEnrichment } from '@/modules/metadata/public/hooks/useTmdbDetailsEnrichment';
 import { normalizeTmdbId } from '@/modules/metadata/public/model/tmdb';
 import { parseProviderRating, resolveMediaRating } from '@/shared/lib/rating';
@@ -115,6 +116,10 @@ function XtreamSeriesDetailsDialog({
   const positionedEpisodeRef = useRef(false);
 
   const { data, isLoading, error, isFetching, refetch } = useSeriesInfo(providerSeriesId, sourceId);
+  const rememberedEpisode = useMemo(
+    () => findRememberedEpisode(historyItem, data?.episodes),
+    [historyItem, data?.episodes],
+  );
   const tmdb = useTmdbDetailEnrichment('tv', {
     ...tmdbLookupFor(data?.info?.name || seriesTitle, data?.info?.releaseDate),
     tmdbId: normalizeTmdbId(data?.info?.tmdb ?? data?.info?.tmdb_id),
@@ -263,8 +268,8 @@ function XtreamSeriesDetailsDialog({
 
     let startPosition = customStartPos;
     if (startPosition === undefined) {
-      const isSavedEp = historyItem && historyItem.episodeId?.toString() === episode.id.toString();
-      startPosition = isSavedEp ? historyItem.currentTime || 0 : 0;
+      const isSavedEp = rememberedEpisode?.episode.id.toString() === episode.id.toString();
+      startPosition = isSavedEp ? historyItem?.currentTime || 0 : 0;
     }
 
     // A downloaded episode plays straight from disk — instantly, online or
@@ -349,10 +354,11 @@ function XtreamSeriesDetailsDialog({
 
   const handleResumeClick = () => {
     if (!data?.episodes || !historyItem) return;
-    const seasonKey = historyItem.seasonNum?.toString() || selectedSeason;
-    const eps = data.episodes[seasonKey] || [];
-    const targetEp =
-      eps.find((episode) => episode.id.toString() === historyItem.episodeId?.toString()) || eps[0];
+    // Not the season's first episode when the provider renumbered its
+    // episodes: rememberedEpisode falls back to the season and episode number.
+    const seasonKey =
+      rememberedEpisode?.season ?? (historyItem.seasonNum?.toString() || selectedSeason);
+    const targetEp = rememberedEpisode?.episode ?? data.episodes[seasonKey]?.[0];
     if (targetEp) {
       if (seasonKey !== selectedSeason) {
         setSelectedSeason(seasonKey);
@@ -605,7 +611,8 @@ function XtreamSeriesDetailsDialog({
                     };
 
                     const isSavedEp =
-                      historyItem && historyItem.episodeId?.toString() === episode.id.toString();
+                      historyItem &&
+                      rememberedEpisode?.episode.id.toString() === episode.id.toString();
                     const epProgress = isSavedEp
                       ? Math.min(100, Math.max(0, historyItem.progressPercentage))
                       : 0;

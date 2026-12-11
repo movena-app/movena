@@ -121,4 +121,94 @@ describe('library store', () => {
     expect(useLibraryStore.getState().history).toHaveLength(200);
     expect(useLibraryStore.getState().history[0]!.id).toBe('movie-249');
   });
+
+  describe('relinkHistoryItem', () => {
+    const entry = {
+      id: 'xtream-a:vod:100',
+      sourceItemId: '100',
+      sourceId: 'xtream-a',
+      title: 'Inception',
+      posterUrl: 'old-poster',
+      type: 'vod' as const,
+      progressPercentage: 40,
+      lastWatchedAt: 2_000,
+      currentTime: 400,
+      duration: 1_000,
+    };
+
+    it('moves a renumbered movie to its new id with its progress and watched mark', () => {
+      useLibraryStore.setState({
+        history: [entry, { ...entry, id: 'other', lastWatchedAt: 1 }],
+        watched: ['xtream-a:vod:100', 'episode-1'],
+      });
+      useLibraryStore.getState().relinkHistoryItem(entry.id, {
+        id: 'xtream-a:vod:555',
+        sourceItemId: '555',
+        posterUrl: '',
+      });
+
+      const { history, watched } = useLibraryStore.getState();
+      expect(history.map((h) => h.id)).toEqual(['xtream-a:vod:555', 'other']);
+      expect(history[0]).toMatchObject({
+        sourceItemId: '555',
+        posterUrl: 'old-poster',
+        currentTime: 400,
+        progressPercentage: 40,
+      });
+      expect(watched).toEqual(['xtream-a:vod:555', 'episode-1']);
+    });
+
+    it('moves a series with its series ids and keeps the episode it left off at', () => {
+      const series = {
+        ...entry,
+        id: 'xtream-a:series:7',
+        type: 'series' as const,
+        seriesId: 'xtream-a:series:7',
+        seriesSourceItemId: '7',
+        episodeId: 'ep-old',
+        seasonNum: '2',
+        episodeNum: 3,
+      };
+      useLibraryStore.setState({ history: [series], watched: ['ep-old'] });
+      useLibraryStore.getState().relinkHistoryItem(series.id, {
+        id: 'xtream-a:series:9',
+        sourceItemId: '9',
+        posterUrl: 'new',
+      });
+
+      expect(useLibraryStore.getState().history[0]).toMatchObject({
+        id: 'xtream-a:series:9',
+        seriesId: 'xtream-a:series:9',
+        sourceItemId: '9',
+        seriesSourceItemId: '9',
+        posterUrl: 'new',
+        episodeId: 'ep-old',
+        seasonNum: '2',
+        episodeNum: 3,
+      });
+      expect(useLibraryStore.getState().watched).toEqual(['ep-old']);
+    });
+
+    it('keeps the newer entry when the new id was already played', () => {
+      const newer = { ...entry, id: 'xtream-a:vod:555', lastWatchedAt: 3_000, currentTime: 50 };
+      useLibraryStore.setState({ history: [newer, entry] });
+      useLibraryStore.getState().relinkHistoryItem(entry.id, { id: newer.id, sourceItemId: '555' });
+      expect(useLibraryStore.getState().history).toEqual([newer]);
+
+      const older = { ...newer, lastWatchedAt: 1_000 };
+      useLibraryStore.setState({ history: [older, entry] });
+      useLibraryStore.getState().relinkHistoryItem(entry.id, { id: older.id, sourceItemId: '555' });
+      expect(useLibraryStore.getState().history).toEqual([
+        expect.objectContaining({ id: older.id, currentTime: 400 }),
+      ]);
+    });
+
+    it('changes nothing for an unknown or unchanged id', () => {
+      useLibraryStore.setState({ history: [entry] });
+      const before = useLibraryStore.getState();
+      before.relinkHistoryItem('missing', { id: 'x', sourceItemId: 'x' });
+      before.relinkHistoryItem(entry.id, { id: entry.id, sourceItemId: '100' });
+      expect(useLibraryStore.getState().history).toBe(before.history);
+    });
+  });
 });

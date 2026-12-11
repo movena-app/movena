@@ -166,6 +166,14 @@ interface LibraryState {
   removeFromCollection: (collectionId: string, itemId: string) => void;
 
   updateHistory: (progress: WatchProgress) => void;
+  /**
+   * Points a history entry at the provider's current copy of its title, after
+   * the provider renumbered it. Progress, position and episode stay.
+   */
+  relinkHistoryItem: (
+    oldId: string,
+    current: Pick<MediaItem, 'id' | 'sourceItemId'> & Partial<Pick<MediaItem, 'posterUrl'>>,
+  ) => void;
   removeFromHistory: (id: string) => void;
   clearHistory: () => void;
   clearFavorites: () => void;
@@ -447,6 +455,37 @@ export const useLibraryStore = create<LibraryState>()(
           };
 
           return { history: [entry, ...others].slice(0, MAX_HISTORY_ITEMS) };
+        }),
+
+      relinkHistoryItem: (oldId, current) =>
+        set((state) => {
+          const entry = state.history.find((h) => h.id === oldId);
+          if (!entry || current.id === oldId) return state;
+          // Already played from the new id: that entry is the newer one.
+          const existing = state.history.find((h) => h.id === current.id);
+          if (existing && existing.lastWatchedAt >= entry.lastWatchedAt) {
+            return { history: state.history.filter((h) => h.id !== oldId) };
+          }
+          const relinked: HistoryItem = {
+            ...entry,
+            id: current.id,
+            sourceItemId: current.sourceItemId,
+            posterUrl: current.posterUrl || entry.posterUrl,
+            ...(entry.type === 'series'
+              ? { seriesId: current.id, seriesSourceItemId: current.sourceItemId }
+              : {}),
+          };
+          const watched = state.watched || [];
+          return {
+            history: state.history
+              .filter((h) => h.id !== current.id)
+              .map((h) => (h.id === oldId ? relinked : h)),
+            // A movie's watched mark is kept under its id; episodes keep theirs.
+            watched:
+              entry.type === 'vod' && watched.includes(oldId)
+                ? watched.map((id) => (id === oldId ? current.id : id))
+                : watched,
+          };
         }),
 
       removeFromHistory: (id) => {

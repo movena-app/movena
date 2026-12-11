@@ -399,6 +399,43 @@ https://media.test/northern/s02e01.mkv
     );
   });
 
+  it('resumes the episode it left off at after the provider renumbered its episodes', async () => {
+    const user = userEvent.setup();
+    const playStreamSpy = vi.fn();
+    usePlayerStore.setState({ playStream: playStreamSpy });
+    vi.spyOn(useDetailsModule, 'useSeriesInfo').mockReturnValue({
+      data: mockSeriesData as any,
+      isLoading: false,
+      error: null,
+      isFetching: false,
+      refetch: vi.fn(),
+    } as any);
+    useLibraryStore.setState({
+      history: [
+        {
+          id: 'series-123',
+          title: 'Breaking Bad',
+          posterUrl: '',
+          type: 'series',
+          progressPercentage: 25,
+          lastWatchedAt: 1,
+          currentTime: 720,
+          duration: 2880,
+          episodeId: 'ep-102-before-renumbering',
+          seasonNum: '1',
+          episodeNum: 2,
+        },
+      ],
+    });
+
+    renderWithRouter(<SeriesDetailsDialog {...defaultProps} />);
+    await user.click(screen.getByRole('button', { name: /^Resume S1:E2/ }));
+
+    expect(playStreamSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceItemId: 'ep-102', startPosition: 720 }),
+    );
+  });
+
   it('keeps long seasons focused on navigation and the ordered episode list', () => {
     vi.spyOn(useDetailsModule, 'useSeriesInfo').mockReturnValue({
       data: {

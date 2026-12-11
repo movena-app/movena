@@ -13,6 +13,7 @@ import { CatalogPageHeader } from '@/modules/catalog/public/components/CatalogPa
 import { MediaDetailsDialogs } from '@/modules/catalog/public/details/MediaDetailsDialogs';
 import { useMediaDetailState } from '@/modules/catalog/public/hooks/useMediaDetailsState';
 import { useI18n } from '@/shared/i18n/i18n';
+import { useSeriesList, useVodStreams } from '@/modules/catalog/public/data/useCatalog';
 
 export function ContinueWatchingPage() {
   const { t, tn, number, language } = useI18n();
@@ -21,8 +22,19 @@ export function ContinueWatchingPage() {
 
   const [isClearDialogOpen, setIsClearDialogOpen] = useState(false);
 
-  const { selectedMovie, selectedSeries, handleCloseMovie, handleCloseSeries, handleItemClick } =
-    useMediaDetailState({ enableSourceOnOpen: true });
+  const {
+    selectedMovie,
+    selectedSeries,
+    handleCloseMovie,
+    handleCloseSeries,
+    handleItemClick,
+    handleHistoryItemClick,
+  } = useMediaDetailState({ enableSourceOnOpen: true });
+
+  // Loaded ahead of a click so opening an entry can check it against the
+  // provider's current catalogue without waiting for it.
+  useVodStreams({ enabled: history.some((entry) => entry.type === 'vod') });
+  useSeriesList({ enabled: history.some((entry) => entry.type === 'series') });
 
   // Sort by most recently watched
   const sortedHistory = [...history].sort((a, b) => b.lastWatchedAt - a.lastWatchedAt);
@@ -71,7 +83,7 @@ export function ContinueWatchingPage() {
                 subtitle: historyCardSubtitle(h, language),
               }))}
               showTypeInList={false}
-              onItemClick={handleItemClick}
+              onItemClick={(item) => void handleHistoryItemClick(item)}
             />
           </div>
         )}

@@ -10,6 +10,9 @@ import { useDownloadStore } from '@/modules/downloads/store/useDownloadStore';
 import { useLibraryStore } from '@/modules/library/store/useLibraryStore';
 import type { MediaItem } from '@/modules/catalog/model/media';
 
+const current = vi.hoisted(() => ({ findCurrentHistoryItem: vi.fn() }));
+vi.mock('@/modules/catalog/data/currentHistoryItem', () => current);
+
 // Mock detail modals to keep tests lightweight and fast
 vi.mock('@/modules/catalog/details/MovieDetailsDialog', () => ({
   MovieDetailsDialog: ({ movieTitle, onClose }: { movieTitle: string; onClose: () => void }) => (
@@ -332,5 +335,83 @@ describe('MediaDetailsDialogs component', () => {
     render(<MediaDetailsDialogs selectedSeries={seriesItem} />);
 
     expect((await screen.findByTestId('mock-series-context')).textContent).toBe('2:5');
+  });
+
+  describe('opening a Continue Watching entry', () => {
+    const entry = {
+      id: 'xtream-a:vod:100',
+      sourceItemId: '100',
+      sourceId: 'xtream-a',
+      title: 'Inception',
+      posterUrl: 'old',
+      type: 'vod' as const,
+      progressPercentage: 40,
+      lastWatchedAt: 1,
+      currentTime: 400,
+      duration: 1000,
+    };
+
+    beforeEach(() => current.findCurrentHistoryItem.mockReset());
+
+    it('opens the title under its new id and moves the entry there', async () => {
+      useLibraryStore.setState({ history: [entry] });
+      current.findCurrentHistoryItem.mockResolvedValue({
+        ...entry,
+        id: 'xtream-a:vod:555',
+        sourceItemId: '555',
+        posterUrl: 'new',
+        containerExtension: 'mkv',
+      });
+      const { result } = renderHook(() => useMediaDetailState());
+
+      await act(async () => result.current.handleHistoryItemClick(entry));
+
+      expect(result.current.selectedMovie).toMatchObject({
+        id: 'xtream-a:vod:555',
+        sourceItemId: '555',
+        posterUrl: 'new',
+        containerExtension: 'mkv',
+      });
+      expect(useLibraryStore.getState().history).toEqual([
+        expect.objectContaining({ id: 'xtream-a:vod:555', sourceItemId: '555', currentTime: 400 }),
+      ]);
+    });
+
+    it('opens a series under its new id at the episode it left off at', async () => {
+      const series = { ...entry, id: 'xtream-a:series:7', type: 'series' as const, seasonNum: 2 };
+      current.findCurrentHistoryItem.mockResolvedValue({
+        ...series,
+        id: 'xtream-a:series:9',
+        sourceItemId: '9',
+      });
+      const { result } = renderHook(() => useMediaDetailState());
+
+      await act(async () =>
+        result.current.handleHistoryItemClick(series, { seasonNumber: 2, episodeNumber: 3 }),
+      );
+
+      expect(result.current.selectedSeries).toMatchObject({
+        id: 'xtream-a:series:9',
+        seriesId: 'xtream-a:series:9',
+        seriesSourceItemId: '9',
+        seasonNum: 2,
+        episodeNum: 3,
+      });
+    });
+
+    it('opens the entry as it is when the title has not moved or cannot be found', async () => {
+      useLibraryStore.setState({ history: [entry] });
+      const { result } = renderHook(() => useMediaDetailState());
+
+      current.findCurrentHistoryItem.mockResolvedValue({ ...entry });
+      await act(async () => result.current.handleHistoryItemClick(entry));
+      expect(result.current.selectedMovie).toBe(entry);
+
+      current.findCurrentHistoryItem.mockResolvedValue(null);
+      act(() => result.current.handleCloseMovie());
+      await act(async () => result.current.handleHistoryItemClick(entry));
+      expect(result.current.selectedMovie).toBe(entry);
+      expect(useLibraryStore.getState().history).toEqual([entry]);
+    });
   });
 });

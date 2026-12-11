@@ -35,8 +35,14 @@ export function HomePage() {
   const hasSource = sources.isAvailable;
   const showUpcomingOnHome = upcomingEnabled && upcomingHomeEnabled;
 
-  const { selectedMovie, selectedSeries, handleCloseMovie, handleCloseSeries, handleItemClick } =
-    useMediaDetailState();
+  const {
+    selectedMovie,
+    selectedSeries,
+    handleCloseMovie,
+    handleCloseSeries,
+    handleItemClick,
+    handleHistoryItemClick,
+  } = useMediaDetailState();
 
   const continueWatchingItems = useMemo(() => {
     if (!history || history.length === 0) return [];
@@ -142,7 +148,7 @@ export function HomePage() {
             key={id}
             title="Continue Watching"
             items={continueWatchingItems}
-            onItemClick={handleItemClick}
+            onItemClick={(item) => void handleHistoryItemClick(item)}
             onSeeAll={() => navigate('/continue')}
           />
         );
