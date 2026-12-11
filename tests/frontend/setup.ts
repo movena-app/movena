@@ -1,5 +1,6 @@
 import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import { MotionGlobalConfig } from 'framer-motion';
 
 /**
  * Replaces `globalThis.localStorage` with a plain in-memory `Storage`.
@@ -69,6 +70,15 @@ if (typeof Animation !== 'undefined') {
     cancelAnimation.call(this);
   };
 }
+
+/**
+ * Finishes framer-motion animations at once. Since 14.7 framer-motion runs
+ * opacity and transform animations on happy-dom's Web Animations, which do
+ * not keep real frame timing: exit animations outlasted a test's wait and
+ * unmounting elements stayed in the DOM, and 15.0's pooled animations throw
+ * on happy-dom's finish events. Real browsers are covered by test:ui.
+ */
+MotionGlobalConfig.skipAnimations = true;
 
 afterEach(() => {
   cleanup();

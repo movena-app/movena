@@ -12,6 +12,10 @@ for tagged releases.
 
 - added a Test Key button to the TMDB settings
 
+### Changed
+
+- updated the frontend and Rust dependencies to their latest compatible versions, including framer-motion 15
+
 ### Fixed
 
 - fixed movie and series covers ignoring TMDB: with TMDB set up, cards, search suggestions and downloads show the TMDB poster and fall back to the provider artwork only when TMDB has none ([#64](https://github.com/movena-app/movena/issues/64))
