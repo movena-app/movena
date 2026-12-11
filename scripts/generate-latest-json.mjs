@@ -38,14 +38,12 @@ function readSignature(fileName) {
 }
 
 // { platformKey: assetFileName } — the one updatable artifact per platform.
-// The two darwin entries come from separate release.yml build-macos matrix
-// legs (native aarch64 and x86_64 builds) that rename their otherwise
-// identically-named `Movena.app.tar.gz` output to avoid clobbering each
-// other once both land in the same release — see that job's packaging step.
+// The darwin entry is renamed by release.yml's build-macos packaging step
+// from Tauri's arch-less `Movena.app.tar.gz`. Intel Macs (darwin-x86_64) are
+// no longer built since 0.1.33, so they get no entry and stay on 0.1.32.
 const platforms = {
   'windows-x86_64': `Movena_${version}_x64-setup.exe`,
   'darwin-aarch64': 'Movena_aarch64.app.tar.gz',
-  'darwin-x86_64': 'Movena_x86_64.app.tar.gz',
   'linux-x86_64': `Movena_${version}_amd64.AppImage`,
 };
 
