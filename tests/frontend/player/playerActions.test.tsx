@@ -17,6 +17,7 @@ vi.mock('@/platform/tauri', () => ({ tauriApi: native }));
 vi.mock('@/modules/playback/components/fullscreen', () => fullscreen);
 
 import { usePlayerActions } from '@/modules/playback/components/usePlayerActions';
+import { resetPlayerVolume } from '@/modules/playback/components/playerVolume';
 import { usePlayerStore } from '@/modules/playback/store/usePlayerStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 
@@ -43,11 +44,38 @@ beforeEach(() => {
   fullscreen.setPlayerFullscreen.mockClear();
   usePlayerStore.getState().closePlayer();
   useSettingsStore.getState().resetSettings();
+  resetPlayerVolume();
 });
 
 afterEach(() => vi.useRealTimers());
 
 describe('player keyboard and pointer actions', () => {
+  it('steps the volume from the last key press while mpv is still applying the previous one', async () => {
+    const pending: Array<() => void> = [];
+    native.mpvSetVolume.mockImplementation(
+      () => new Promise<void>((resolve) => pending.push(resolve)),
+    );
+    act(() => usePlayerStore.getState().playStream(vod));
+    usePlayerStore.setState({ volume: 100 });
+    renderHook(() => usePlayerActions(vod, vi.fn()));
+
+    act(() => {
+      fireEvent.keyDown(window, { key: 'ArrowDown' });
+      fireEvent.keyDown(window, { key: 'ArrowDown' });
+      fireEvent.keyDown(window, { key: 'ArrowDown' });
+    });
+
+    expect(usePlayerStore.getState().volume).toBe(85);
+    expect(usePlayerStore.getState().feedback).toMatchObject({ type: 'volume', value: 85 });
+    expect(native.mpvSetVolume.mock.calls).toEqual([[95]]);
+
+    await act(async () => pending.shift()!());
+    expect(native.mpvSetVolume.mock.calls).toEqual([[95], [85]]);
+
+    act(() => fireEvent.keyDown(window, { key: 'ArrowUp' }));
+    expect(usePlayerStore.getState().volume).toBe(90);
+  });
+
   it('seeks VOD with the configured jump but never seeks live channels', async () => {
     const save = vi.fn();
     act(() => usePlayerStore.getState().playStream(vod));

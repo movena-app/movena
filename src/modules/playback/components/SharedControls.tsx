@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { tauriApi } from '@/platform/tauri';
 import { usePlayerStore } from '../store/usePlayerStore';
 import { toggleWindowFullscreen } from './fullscreen';
+import { setPlayerVolume } from './playerVolume';
 import { applyAspectRatio } from './aspect';
 import { useSettingsStore } from '@/modules/settings/public/store/useSettingsStore';
 import { ASPECT_OPTIONS } from '@/modules/catalog/public/lib/aspect';
@@ -43,7 +44,7 @@ export function VolumeControl() {
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newVolume = parseInt(e.target.value, 10);
-    void tauriApi.mpvSetVolume(newVolume).catch((error: unknown) => {
+    void setPlayerVolume(newVolume).catch((error: unknown) => {
       notify.error(
         'Volume Failed',
         getUserFacingErrorMessage(error, 'Could not change the volume.'),
@@ -53,7 +54,7 @@ export function VolumeControl() {
 
   const handleVolumeToggle = () => {
     const newVolume = isMuted || volume === 0 ? lastAudibleVolume : 0;
-    void tauriApi.mpvSetVolume(newVolume).catch((error: unknown) => {
+    void setPlayerVolume(newVolume).catch((error: unknown) => {
       notify.error(
         'Volume Failed',
         getUserFacingErrorMessage(error, 'Could not change the volume.'),

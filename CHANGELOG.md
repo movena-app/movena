@@ -17,6 +17,7 @@ for tagged releases.
 - fixed movie and series covers ignoring TMDB: with TMDB set up, cards, search suggestions and downloads show the TMDB poster and fall back to the provider artwork only when TMDB has none ([#64](https://github.com/movena-app/movena/issues/64))
 - fixed the TMDB key getting lost on restart when settings were closed with the key field still focused
 - fixed the TMDB API Read Access Token being rejected; it now works like the API key
+- fixed volume keys lagging in the player, most noticeably on macOS: the volume changes on the key press, and repeated presses no longer queue up
 
 ## [0.1.32] - 2026-11-02
 

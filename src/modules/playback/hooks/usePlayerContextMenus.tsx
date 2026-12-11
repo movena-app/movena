@@ -18,6 +18,7 @@ import {
 } from '@/shared/ui/icons';
 import { tauriApi } from '@/platform/tauri';
 import { toggleWindowFullscreen } from '../components/fullscreen';
+import { setPlayerVolume } from '../components/playerVolume';
 import { formatTrackLabel } from '../lib/trackLabel';
 import {
   useContextMenuStore,
@@ -67,7 +68,7 @@ export function usePlayerContextMenus() {
             label: volume === 0 ? t('Mute') : `${number(volume)}%`,
             checked: player.isMuted ? volume === 0 : Math.round(player.volume) === volume,
             action: () =>
-              runPlayerCommand(() => tauriApi.mpvSetVolume(volume), 'Could not change the volume.'),
+              runPlayerCommand(() => setPlayerVolume(volume), 'Could not change the volume.'),
           })),
         },
         {

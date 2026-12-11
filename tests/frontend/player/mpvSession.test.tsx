@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const native = vi.hoisted(() => ({
   mpvSetProperty: vi.fn(),
+  mpvSetVolume: vi.fn(),
   mpvStart: vi.fn(),
   mpvStop: vi.fn(),
 }));
@@ -31,6 +32,7 @@ vi.mock('@/modules/diagnostics/store/useDebugStore', () => debug);
 vi.mock('@/shared/notifications/useNotificationStore', () => notifications);
 
 import { useMpvSession } from '@/modules/playback/components/useMpvSession';
+import { resetPlayerVolume, setPlayerVolume } from '@/modules/playback/components/playerVolume';
 import { setPlayerFullscreen } from '@/modules/playback/components/fullscreen';
 import { usePlayerStore } from '@/modules/playback/store/usePlayerStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
@@ -61,6 +63,7 @@ beforeEach(() => {
   eventHandler = null;
   usePlayerStore.getState().closePlayer();
   useSettingsStore.getState().resetSettings();
+  resetPlayerVolume();
 });
 
 describe('native MPV session lifecycle', () => {
@@ -318,6 +321,43 @@ describe('native MPV session lifecycle', () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(native.mpvStart).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
+  it('keeps the volume the player moved to while mpv reports earlier steps', async () => {
+    const pending: Array<() => void> = [];
+    native.mpvSetVolume.mockImplementation(
+      () => new Promise<void>((resolve) => pending.push(resolve)),
+    );
+    act(() => usePlayerStore.getState().playStream(stream));
+    const { unmount } = renderHook(() => useMpvSession());
+    await waitFor(() => expect(native.mpvStart).toHaveBeenCalledTimes(1));
+    const report = (volume: number) =>
+      act(() =>
+        eventHandler?.({
+          type: 'property-change',
+          name: 'volume',
+          data: volume,
+          sessionId: usePlayerStore.getState().sessionId!,
+        }),
+      );
+
+    act(() => {
+      void setPlayerVolume(95);
+      void setPlayerVolume(90);
+    });
+    report(95);
+    expect(usePlayerStore.getState().volume).toBe(90);
+    expect(useSettingsStore.getState().rememberedVolume).not.toBe(95);
+
+    await act(async () => pending.shift()!());
+    await act(async () => pending.shift()!());
+    report(90);
+    expect(usePlayerStore.getState().volume).toBe(90);
+    expect(useSettingsStore.getState().rememberedVolume).toBe(90);
+
+    report(30);
+    expect(usePlayerStore.getState().volume).toBe(30);
     unmount();
   });
 });

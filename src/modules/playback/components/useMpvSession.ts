@@ -8,6 +8,7 @@ import { notify } from '@/shared/notifications/useNotificationStore';
 import { applyAspectRatio } from './aspect';
 import { applyImageAdjustments } from './imageSettings';
 import { setPlayerFullscreen } from './fullscreen';
+import { acceptMpvVolume } from './playerVolume';
 import { clearPlaybackRecovery, writePlaybackRecovery } from '../lib/playbackRecovery';
 import { getErrorMessage } from '@/shared/lib/error';
 
@@ -155,6 +156,13 @@ export function useMpvSession(): MpvSessionState {
       const currentSessionId = usePlayerStore.getState().sessionId;
       if (payload.sessionId && payload.sessionId !== currentSessionId) return;
       if (payload.type === 'property-change' && payload.name) {
+        if (
+          payload.name === 'volume' &&
+          typeof payload.data === 'number' &&
+          !acceptMpvVolume(payload.data)
+        ) {
+          return;
+        }
         if (
           payload.name === 'vo-configured' &&
           payload.data === true &&

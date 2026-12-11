@@ -4,6 +4,7 @@ import { MOTION_DURATION } from '@/shared/design/motion';
 import { usePlayerStore, type PlayableStream } from '../store/usePlayerStore';
 import { useSettingsStore } from '@/modules/settings/public/store/useSettingsStore';
 import { setPlayerFullscreen, toggleWindowFullscreen } from './fullscreen';
+import { setPlayerVolume } from './playerVolume';
 import { notify } from '@/shared/notifications/useNotificationStore';
 import { getErrorMessage } from '@/shared/lib/error';
 
@@ -62,9 +63,10 @@ export function usePlayerActions(
   const toggleMute = useCallback(async () => {
     const state = usePlayerStore.getState();
     const volume = state.volume === 0 ? lastAudibleVolume : 0;
+    const applied = setPlayerVolume(volume);
+    state.triggerFeedback('volume', volume);
     try {
-      await tauriApi.mpvSetVolume(volume);
-      state.triggerFeedback('volume', volume);
+      await applied;
     } catch (error) {
       notify.error(
         'Volume Failed',
@@ -79,9 +81,10 @@ export function usePlayerActions(
   const adjustVolume = useCallback(async (delta: number) => {
     const state = usePlayerStore.getState();
     const volume = Math.max(0, Math.min(100, state.volume + delta));
+    const applied = setPlayerVolume(volume);
+    state.triggerFeedback('volume', volume);
     try {
-      await tauriApi.mpvSetVolume(volume);
-      state.triggerFeedback('volume', volume);
+      await applied;
     } catch (error) {
       notify.error(
         'Volume Failed',
