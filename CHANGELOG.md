@@ -28,6 +28,10 @@ for tagged releases.
 - fixed Continue Watching opening titles the provider had renumbered and failing with a 404: the entry is matched against the current catalogue by name and keeps its progress
 - fixed resuming a series after the provider renumbered its episodes starting the season's first episode instead of the one left off at
 
+### Removed
+
+- removed the Intel Mac build. Homebrew stopped shipping Intel packages for mpv, which the Mac app bundles, so we can't build it reliably anymore. If you're on an Intel Mac, 0.1.32 keeps working, it just won't get updates. Apple Silicon Macs aren't affected
+
 ## [0.1.32] - 2026-11-02
 
 ### Fixed

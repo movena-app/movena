@@ -170,15 +170,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # macos-latest is Apple Silicon; macos-15-intel is GitHub's hosted
-          # x86_64 replacement for the retired macos-13 image. Each builds
-          # natively for its own architecture — no cross-compilation, no
-          # Rosetta — so every existing step below (mpv via Homebrew,
-          # cargo/tauri build) runs completely unchanged on both.
+          # Apple Silicon only. Intel (x86_64) builds were dropped in 0.1.33:
+          # Homebrew no longer ships Intel bottles, so `brew install mpv`
+          # compiled the whole FFmpeg/mpv chain from source for ~2 hours and
+          # still failed, and GitHub retires its Intel macOS runners in 2027.
           - os: macos-latest
             arch: aarch64
-          - os: macos-15-intel
-            arch: x86_64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -230,10 +227,9 @@ jobs:
           #
           # Unlike the DMG (which Tauri already names with its target arch,
           # e.g. Movena_0.1.16_aarch64.dmg), this updater bundle is always
-          # named the same regardless of arch — harmless as a single build,
-          # but the aarch64 and x86_64 matrix legs would silently clobber
-          # each other once both land in the same release. Renamed here so
-          # both survive; generate-latest-json.mjs expects these exact names.
+          # named the same regardless of arch. Renamed here with the arch so
+          # a second matrix leg could never clobber it;
+          # generate-latest-json.mjs expects this exact name.
           app_tar="$(find src-tauri/target/release/bundle/macos -maxdepth 1 -name '*.app.tar.gz' -print -quit 2>/dev/null || true)"
           if [ -n "$app_tar" ]; then
             cp "$app_tar" "macos-artifacts/Movena_${{ matrix.arch }}.app.tar.gz"
