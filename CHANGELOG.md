@@ -11,6 +11,7 @@ for tagged releases.
 ### Changed
 
 - updated the WebdriverIO test tooling to 9.33
+- updated transitive development dependencies to patched versions of cross-spawn, undici and ip-address
 
 ## [0.1.33] - 2026-12-11
 
