@@ -8,6 +8,8 @@ for tagged releases.
 
 ## [Unreleased]
 
+## [0.1.34] - 2026-12-13
+
 ### Changed
 
 - updated the WebdriverIO test tooling to 9.33
