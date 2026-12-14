@@ -130,7 +130,7 @@ function AppShell() {
     <AppSurface motionPreference={motionPreference} onContextMenu={handleAppBackdropContextMenu}>
       <div className={`${styles.appUi} ${activeStream ? styles.appUiHidden : ''}`}>
         <Sidebar />
-        <main className={styles.mainContent} data-seasonal-decor="content-top">
+        <main className={styles.mainContent}>
           <div className={styles.pageContainer}>
             <AppRoutes />
           </div>

@@ -1,34 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { desktopApi } from '@/platform/desktop';
-import {
-  activeSeason,
-  applyAppearanceTheme,
-  msUntilNextLocalMidnight,
-  type Season,
-} from '@/shared/design/appearance';
+import { applyAppearanceTheme } from '@/shared/design/appearance';
 import { getUserFacingErrorMessage } from '@/shared/lib/error';
 import { uiLanguageDefinition } from '@/shared/i18n/config';
 import { notify } from '@/shared/notifications/useNotificationStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
-
-/** Current season, re-evaluated at each local midnight while the app stays open. */
-function useActiveSeason(): Season | null {
-  const [season, setSeason] = useState(() => activeSeason(new Date()));
-
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const schedule = () => {
-      timer = setTimeout(() => {
-        setSeason(activeSeason(new Date()));
-        schedule();
-      }, msUntilNextLocalMidnight(new Date()));
-    };
-    schedule();
-    return () => clearTimeout(timer);
-  }, []);
-
-  return season;
-}
 
 export function useAppearanceSynchronization() {
   const alwaysOnTop = useSettingsStore((state) => state.alwaysOnTop);
@@ -36,7 +12,6 @@ export function useAppearanceSynchronization() {
   const themePreference = useSettingsStore((state) => state.themePreference);
   const motionPreference = useSettingsStore((state) => state.motionPreference);
   const language = useSettingsStore((state) => state.language);
-  const season = useActiveSeason();
 
   useEffect(() => {
     document.documentElement.dataset.motion = motionPreference;
@@ -49,8 +24,8 @@ export function useAppearanceSynchronization() {
   }, [language]);
 
   useEffect(() => {
-    applyAppearanceTheme(themePreference, accentColor, season);
-  }, [themePreference, accentColor, season]);
+    applyAppearanceTheme(themePreference, accentColor);
+  }, [themePreference, accentColor]);
 
   useEffect(() => {
     if (!desktopApi.isDesktop()) return;

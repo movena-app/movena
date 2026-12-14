@@ -10,14 +10,10 @@ import {
 } from '@/modules/metadata/services/tmdbCredentialVault';
 import { notify } from '@/shared/notifications/useNotificationStore';
 import { getErrorMessage } from '@/shared/lib/error';
-import { activeSeason, applyAppearanceTheme } from '@/shared/design/appearance';
+import { applyAppearanceTheme } from '@/shared/design/appearance';
 
 const initialSettings = useSettingsStore.getState();
-applyAppearanceTheme(
-  initialSettings.themePreference,
-  initialSettings.accentColor,
-  activeSeason(new Date()),
-);
+applyAppearanceTheme(initialSettings.themePreference, initialSettings.accentColor);
 const root = createRoot(document.getElementById('root')!);
 
 async function renderApp() {
