@@ -8,6 +8,12 @@ for tagged releases.
 
 ## [Unreleased]
 
+## [0.1.35] - 2026-12-14
+
+### Removed
+
+- removed the Christmas and Easter looks, including the lights, eggs and sidebar decorations; the dark theme keeps its regular colors and your own accent color all year
+
 ## [0.1.34] - 2026-12-13
 
 ### Changed
