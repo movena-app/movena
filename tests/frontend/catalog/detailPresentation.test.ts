@@ -42,4 +42,32 @@ describe('shared detail presentation', () => {
       genres: 'Comedy / Family',
     });
   });
+
+  it.each([
+    { providerGenres: [], expected: '' },
+    { providerGenres: [' Comedy ', 'Family'], expected: 'Comedy / Family' },
+    { providerGenres: ['Comedy', null, 42, '', ' '], expected: 'Comedy' },
+    { providerGenres: null, expected: undefined },
+    { providerGenres: undefined, expected: undefined },
+    { providerGenres: { name: 'Comedy' }, expected: undefined },
+    { providerGenres: 42, expected: undefined },
+  ])(
+    'handles non-string provider genre metadata: $providerGenres',
+    ({ providerGenres, expected }) => {
+      expect(buildDetailPresentation({ enriched: null, providerGenres }).genres).toBe(expected);
+    },
+  );
+
+  it('continues to prefer enriched genres over an empty provider list', () => {
+    expect(
+      buildDetailPresentation({
+        enriched: {
+          releaseYear: 2025,
+          credits: { cast: [], crew: [] },
+          genres: [{ name: 'Drama' }],
+        },
+        providerGenres: [],
+      }).genres,
+    ).toBe('Drama');
+  });
 });

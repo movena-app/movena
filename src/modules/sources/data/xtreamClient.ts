@@ -364,7 +364,7 @@ export interface XtreamVodInfo {
     name: string;
     description: string;
     plot: string;
-    genre: string;
+    genre: unknown;
     releaseDate: string;
     director: string;
     cast: string;
@@ -470,7 +470,7 @@ interface XtreamSeriesMetadata {
   plot?: string | undefined;
   cast?: string | undefined;
   director?: string | undefined;
-  genre?: string | undefined;
+  genre?: unknown;
   releaseDate?: string | undefined;
   rating?: string | undefined;
   rating_5based?: number | string | undefined;
