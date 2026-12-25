@@ -16,7 +16,18 @@ interface DetailPresentationInput {
   providerReleaseDate?: string | undefined;
   providerCast?: string | undefined;
   providerDirector?: string | undefined;
-  providerGenres?: string | undefined;
+  providerGenres?: unknown;
+}
+
+function formatProviderGenres(genres: unknown): string | undefined {
+  if (typeof genres === 'string') return genres.replace(/\s*,\s*/g, ' / ');
+  if (!Array.isArray(genres)) return undefined;
+
+  return genres
+    .filter((genre): genre is string => typeof genre === 'string')
+    .map((genre) => genre.trim())
+    .filter(Boolean)
+    .join(' / ');
 }
 
 export function buildDetailPresentation(input: DetailPresentationInput) {
@@ -33,7 +44,7 @@ export function buildDetailPresentation(input: DetailPresentationInput) {
     input.enriched?.genres
       .map((genre) => genre.name)
       .filter(Boolean)
-      .join(' / ') || input.providerGenres?.replace(/\s*,\s*/g, ' / ');
+      .join(' / ') || formatProviderGenres(input.providerGenres);
 
   return {
     releaseYear: input.enriched?.releaseYear ?? providerReleaseYear,
