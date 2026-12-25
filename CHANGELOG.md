@@ -8,6 +8,11 @@ for tagged releases.
 
 ## [Unreleased]
 
+### Fixed
+
+- fixed movie details failing to open with "providerGenres?.replace is not a function" on providers that send the genre as a list instead of text — thanks [@pantalipe](https://github.com/pantalipe) ([#73](https://github.com/movena-app/movena/pull/73))
+- fixed the same kind of failure for the series list and for cast, director, release date and descriptions in movie and series details when a provider sends them as a list or an empty array
+
 ## [0.1.35] - 2026-12-14
 
 ### Removed
