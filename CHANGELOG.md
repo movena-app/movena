@@ -8,6 +8,12 @@ for tagged releases.
 
 ## [Unreleased]
 
+## [0.1.36] - 2026-12-25
+
+### Changed
+
+- updated Tauri to 2.13 and the frontend and Rust dependencies to their latest compatible versions
+
 ### Fixed
 
 - fixed movie details failing to open with "providerGenres?.replace is not a function" on providers that send the genre as a list instead of text — thanks [@pantalipe](https://github.com/pantalipe) ([#73](https://github.com/movena-app/movena/pull/73))
