@@ -33,6 +33,7 @@ import { normalizeTmdbId } from '@/modules/metadata/public/model/tmdb';
 import { parseProviderRating, resolveMediaRating } from '@/shared/lib/rating';
 import { MediaRatingFact } from '../components/MediaRatingFact';
 import { buildDetailPresentation, tmdbLookupFor } from './detailPresentation';
+import { providerText } from '@/shared/lib/providerText';
 
 interface MovieDetailsDialogProps {
   movieId: string;
@@ -83,6 +84,7 @@ function XtreamMovieDetailsDialog({
     ready: !isLoading,
   });
   const enriched = tmdb.details;
+  const providerDescription = providerText(data?.info.description) || providerText(data?.info.plot);
   const toggleFavorite = () => {
     if (isFav) removeFavorite(movieId);
     else
@@ -96,7 +98,7 @@ function XtreamMovieDetailsDialog({
         httpHeaders: data?.movie_data.http_headers,
         sourceId: data?.movie_data.source_id,
         containerExtension: data?.movie_data.container_extension,
-        description: data?.info.description || data?.info.plot,
+        description: providerDescription,
       });
   };
   const [isRetryingDetails, setIsRetryingDetails] = useState(false);
@@ -137,11 +139,7 @@ function XtreamMovieDetailsDialog({
     data?.info.name || movieTitle,
     Number.isFinite(releaseYear) ? String(releaseYear) : undefined,
   );
-  const plot =
-    enriched?.overview ||
-    data?.info.description ||
-    data?.info.plot ||
-    t('No description available.');
+  const plot = enriched?.overview || providerDescription || t('No description available.');
   const rating = resolveMediaRating(
     tmdb.rating,
     parseProviderRating(data?.info.rating, data?.info.rating_5based),
@@ -208,7 +206,7 @@ function XtreamMovieDetailsDialog({
       httpHeaders: data.movie_data.http_headers,
       containerExtension: data.movie_data.container_extension,
       posterUrl: data.info.movie_image || moviePoster,
-      description: data.info.description || data.info.plot,
+      description: providerDescription,
     });
   };
 

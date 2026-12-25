@@ -22,6 +22,7 @@ import styles from './SeriesPlaybackPrompts.module.css';
 import { resolveEpisodePlayback } from '../lib/playback';
 import { xtreamItemId } from '@/modules/sources/public/lib/sourceIdentity';
 import { useI18n } from '@/shared/i18n/i18n';
+import { providerText } from '@/shared/lib/providerText';
 
 /** How long the auto-play prompt waits before it actually advances. */
 const AUTO_PLAY_COUNTDOWN_SECONDS = 8;
@@ -89,7 +90,7 @@ export function SeriesPlaybackPrompts() {
 
   // The provider's year and TMDB id find the right show far more reliably
   // than its title alone; the lookup waits for them rather than running twice.
-  const seriesReleaseDate = seriesData?.info?.releaseDate;
+  const seriesReleaseDate = providerText(seriesData?.info?.releaseDate);
   const seriesTmdbId = normalizeTmdbId(seriesData?.info?.tmdb ?? seriesData?.info?.tmdb_id);
   const introDbSeries = useMemo(() => {
     const year = seriesReleaseDate?.match(/\b(?:18|19|20)\d{2}\b/)?.[0];

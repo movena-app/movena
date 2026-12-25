@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildDetailPresentation } from '@/modules/catalog/details/detailPresentation';
+import {
+  buildDetailPresentation,
+  tmdbLookupFor,
+} from '@/modules/catalog/details/detailPresentation';
 
 describe('shared detail presentation', () => {
   it('prefers normalized metadata and identifies directors across aggregated jobs', () => {
@@ -44,7 +47,7 @@ describe('shared detail presentation', () => {
   });
 
   it.each([
-    { providerGenres: [], expected: '' },
+    { providerGenres: [], expected: undefined },
     { providerGenres: [' Comedy ', 'Family'], expected: 'Comedy / Family' },
     { providerGenres: ['Comedy', null, 42, '', ' '], expected: 'Comedy' },
     { providerGenres: null, expected: undefined },
@@ -69,5 +72,36 @@ describe('shared detail presentation', () => {
         providerGenres: [],
       }).genres,
     ).toBe('Drama');
+  });
+
+  it('reads cast, director and release date sent as lists or empty arrays', () => {
+    expect(
+      buildDetailPresentation({
+        enriched: null,
+        providerReleaseDate: [],
+        providerCast: ['One', ' Two ', 7],
+        providerDirector: ['First', 'Second'],
+        providerGenres: [],
+      }),
+    ).toEqual({
+      releaseYear: NaN,
+      castList: ['One', 'Two'],
+      director: 'First, Second',
+      genres: undefined,
+    });
+    expect(
+      buildDetailPresentation({
+        enriched: null,
+        providerReleaseDate: { year: 2020 },
+        providerCast: [],
+        providerDirector: [],
+      }),
+    ).toEqual({ releaseYear: NaN, castList: [], director: undefined, genres: undefined });
+  });
+
+  it('looks TMDB up without a provider year it cannot read', () => {
+    expect(tmdbLookupFor('Some Film', []).year).toBeNull();
+    expect(tmdbLookupFor('Some Film', { year: 2020 }).year).toBeNull();
+    expect(tmdbLookupFor('Some Film', '2020-05-01').year).toBe(2020);
   });
 });

@@ -357,17 +357,19 @@ export async function getVodStreams(
 }
 
 // 3b. Fetch VOD Info
+// Free-text metadata fields are typed unknown: panels send strings, string
+// lists or empty arrays. Read them with providerText.
 export interface XtreamVodInfo {
   info: {
     movie_image: string;
     backdrop_path: string[];
     name: string;
-    description: string;
-    plot: string;
+    description: unknown;
+    plot: unknown;
     genre: unknown;
-    releaseDate: string;
-    director: string;
-    cast: string;
+    releaseDate: unknown;
+    director: unknown;
+    cast: unknown;
     rating: string;
     rating_5based?: number | string | undefined;
     /** Set by most panels from their own TMDB import; "0" or empty when unknown. */
@@ -417,11 +419,11 @@ export interface XtreamSeries {
   name: string;
   series_id: number;
   cover: string;
-  plot: string;
-  cast: string;
-  director: string;
-  genre: string;
-  releaseDate: string;
+  plot: unknown;
+  cast: unknown;
+  director: unknown;
+  genre: unknown;
+  releaseDate: unknown;
   last_modified: string;
   rating: string;
   rating_5based: number;
@@ -467,11 +469,11 @@ export interface XtreamEpisode {
 interface XtreamSeriesMetadata {
   name?: string | undefined;
   cover?: string | undefined;
-  plot?: string | undefined;
-  cast?: string | undefined;
-  director?: string | undefined;
+  plot?: unknown;
+  cast?: unknown;
+  director?: unknown;
   genre?: unknown;
-  releaseDate?: string | undefined;
+  releaseDate?: unknown;
   rating?: string | undefined;
   rating_5based?: number | string | undefined;
   /** Panels name the series' TMDB id either way; "0" or empty when unknown. */

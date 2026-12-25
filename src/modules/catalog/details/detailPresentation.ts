@@ -1,3 +1,4 @@
+import { providerText } from '@/shared/lib/providerText';
 import { parseMediaDisplayTitle } from '../lib/titleParser';
 
 interface DetailCredits {
@@ -13,38 +14,32 @@ interface EnrichedDetail {
 
 interface DetailPresentationInput {
   enriched: EnrichedDetail | null | undefined;
-  providerReleaseDate?: string | undefined;
-  providerCast?: string | undefined;
-  providerDirector?: string | undefined;
+  // Provider fields are untrusted: panels send strings, lists or nothing.
+  providerReleaseDate?: unknown;
+  providerCast?: unknown;
+  providerDirector?: unknown;
   providerGenres?: unknown;
 }
 
-function formatProviderGenres(genres: unknown): string | undefined {
-  if (typeof genres === 'string') return genres.replace(/\s*,\s*/g, ' / ');
-  if (!Array.isArray(genres)) return undefined;
-
-  return genres
-    .filter((genre): genre is string => typeof genre === 'string')
-    .map((genre) => genre.trim())
-    .filter(Boolean)
-    .join(' / ');
-}
-
 export function buildDetailPresentation(input: DetailPresentationInput) {
-  const providerReleaseYear = input.providerReleaseDate
-    ? new Date(input.providerReleaseDate).getFullYear()
+  const providerReleaseDate = providerText(input.providerReleaseDate);
+  const providerReleaseYear = providerReleaseDate
+    ? new Date(providerReleaseDate).getFullYear()
     : NaN;
   const tmdbCast = input.enriched?.credits.cast.map((credit) => credit.name).filter(Boolean) ?? [];
-  const providerCast = input.providerCast?.split(/\s*,\s*/).filter(Boolean) ?? [];
+  const providerCast =
+    providerText(input.providerCast)
+      ?.split(/\s*,\s*/)
+      .filter(Boolean) ?? [];
   const director =
     input.enriched?.credits.crew.find(
       (credit) => credit.job === 'Director' || credit.jobs.includes('Director'),
-    )?.name || input.providerDirector;
+    )?.name || providerText(input.providerDirector);
   const genres =
     input.enriched?.genres
       .map((genre) => genre.name)
       .filter(Boolean)
-      .join(' / ') || formatProviderGenres(input.providerGenres);
+      .join(' / ') || providerText(input.providerGenres)?.replace(/\s*,\s*/g, ' / ');
 
   return {
     releaseYear: input.enriched?.releaseYear ?? providerReleaseYear,
@@ -60,9 +55,9 @@ export function buildDetailPresentation(input: DetailPresentationInput) {
  */
 export function tmdbLookupFor(
   rawTitle: string,
-  providerReleaseDate: string | undefined,
+  providerReleaseDate: unknown,
 ): { title: string; year: number | null } {
-  const providerYear = providerReleaseDate?.match(/\b(?:18|19|20)\d{2}\b/)?.[0];
+  const providerYear = providerText(providerReleaseDate)?.match(/\b(?:18|19|20)\d{2}\b/)?.[0];
   const parsed = parseMediaDisplayTitle(rawTitle, providerYear);
   return {
     title: parsed.cleanTitle,

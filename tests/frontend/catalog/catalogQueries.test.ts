@@ -170,6 +170,30 @@ describe('source-scoped catalog and category queries', () => {
     ]);
   });
 
+  it('reads series list metadata that panels send as lists or empty arrays', async () => {
+    xc.getSeries.mockResolvedValue([
+      { series_id: 1, name: 'Empty Lists', genre: [], plot: [], releaseDate: [] },
+      {
+        series_id: 2,
+        name: 'Listed Genres',
+        genre: [' Drama ', 'Crime', null],
+        plot: 'A plot.',
+        releaseDate: '2019-04-01',
+      },
+      { series_id: 3, name: 'Odd Values', genre: { name: 'Drama' }, plot: 42, releaseDate: null },
+    ]);
+
+    const series = await runQuery<any[]>(catalogQueryOptions('series', sources()));
+
+    expect(
+      series.map(({ title, genre, description, year }) => [title, genre, description, year]),
+    ).toEqual([
+      ['Empty Lists', undefined, undefined, undefined],
+      ['Listed Genres', 'Drama, Crime', 'A plot.', '2019'],
+      ['Odd Values', undefined, undefined, undefined],
+    ]);
+  });
+
   it('shares one folded live result between observers of the same catalog', () => {
     const catalog = [
       {

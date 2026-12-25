@@ -31,6 +31,7 @@ import { useSettingsStore } from '@/modules/settings/public/store/useSettingsSto
 import { notify } from '@/shared/notifications/useNotificationStore';
 import { getErrorMessage } from '@/shared/lib/error';
 import { parseProviderRating } from '@/shared/lib/rating';
+import { providerText } from '@/shared/lib/providerText';
 
 export interface CatalogItem extends MediaItem {
   categoryId?: string | undefined;
@@ -366,8 +367,9 @@ function mapXtreamVod(source: EnabledXtreamSource, streams: XtreamVodStream[]): 
 function mapXtreamSeries(source: EnabledXtreamSource, streams: XtreamSeries[]): CatalogItem[] {
   return streams.map((stream, index) => {
     let year: string | undefined;
-    if (stream.releaseDate) {
-      const parsed = new Date(stream.releaseDate).getFullYear();
+    const releaseDate = providerText(stream.releaseDate);
+    if (releaseDate) {
+      const parsed = new Date(releaseDate).getFullYear();
       if (!Number.isNaN(parsed)) year = parsed.toString();
     }
     const title = stream.name || 'Unknown Series';
@@ -386,10 +388,10 @@ function mapXtreamSeries(source: EnabledXtreamSource, streams: XtreamSeries[]): 
       categoryId: xtreamCategoryId(source.id, stream.category_id),
       tags: metadata.tags,
       country: metadata.country,
-      genre: stream.genre,
+      genre: providerText(stream.genre),
       sourceId: source.id,
       subtitle: source.profile.name,
-      description: stream.plot,
+      description: providerText(stream.plot),
     };
   });
 }

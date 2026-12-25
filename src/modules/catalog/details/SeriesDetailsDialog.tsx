@@ -56,6 +56,7 @@ import { normalizeTmdbId } from '@/modules/metadata/public/model/tmdb';
 import { parseProviderRating, resolveMediaRating } from '@/shared/lib/rating';
 import { MediaRatingFact } from '../components/MediaRatingFact';
 import { buildDetailPresentation, tmdbLookupFor } from './detailPresentation';
+import { providerText } from '@/shared/lib/providerText';
 
 interface SeriesDetailsDialogProps {
   seriesId: string;
@@ -126,6 +127,7 @@ function XtreamSeriesDetailsDialog({
     ready: !isLoading,
   });
   const enriched = tmdb.details;
+  const providerPlot = providerText(data?.info?.plot);
 
   const toggleFavorite = () => {
     if (isFav) removeFavorite(seriesId);
@@ -137,7 +139,7 @@ function XtreamSeriesDetailsDialog({
         type: 'series',
         sourceItemId: providerSeriesId,
         sourceId: Object.values(data?.episodes ?? {})[0]?.[0]?.source_id || sourceId,
-        description: data?.info?.plot,
+        description: providerPlot,
       });
   };
 
@@ -178,7 +180,7 @@ function XtreamSeriesDetailsDialog({
   );
   const cleanSeriesTitle = parsedTitle.cleanTitle;
   const displayCountry = parsedTitle.country ? countryName(parsedTitle.country, language) : null;
-  const plot = enriched?.overview || data?.info?.plot || t('No description available.');
+  const plot = enriched?.overview || providerPlot || t('No description available.');
   const rating = resolveMediaRating(
     tmdb.rating,
     parseProviderRating(data?.info?.rating, data?.info?.rating_5based),
